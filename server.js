@@ -149,11 +149,18 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
       return res.status(500).json({ message: "Could not save your request. Please try again." });
     }
 
-    if (!mailDeliveryReady) {
-      return res.status(503).json({
-        message: "Your request was saved, but email notifications are not configured yet. Please contact the salon by phone."
-      });
-    }
+    
+i
+
+if (!mailDeliveryReady) {
+  return res.status(201).json({
+    message: "Thank you! Your enquiry has been saved successfully.",
+    id: enquiry._id
+  });
+}
+
+
+
 
     try {
       await emailTransporter.sendMail({
