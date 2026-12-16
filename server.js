@@ -149,7 +149,7 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
       return res.status(500).json({ message: "Could not save your request. Please try again." });
     }
 
-if (!mailDeliveryReady) {
+    if (!mailDeliveryReady) {
       return res.status(201).json({
         message: "Thank you! Your enquiry has been saved successfully.",
         id: enquiry._id
