@@ -53,10 +53,13 @@ if (!emailTransporter) {
   console.warn(`ENQUIRY_EMAIL is missing or invalid. Checked ${envPath} (ENQUIRY_EMAIL: ${envState("ENQUIRY_EMAIL")}). Enquiries will be saved, but email notifications are disabled.`);
 }
 
+
 function errorLabel(error) {
   if (!error) return "UnknownError";
-  return `${error.name || "Error"}${error.code ? `:${error.code}` : ""}`;
+
+  return `${error.name || "Error"}: ${error.message || "No error message"}`;
 }
+
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "20kb" }));
@@ -256,7 +259,14 @@ app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.ht
 
 async function start() {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/glowaura_salon");
+
+const mongoUri = process.env.MONGODB_URI;
+
+if (!mongoUri) {
+  throw new Error("MONGODB_URI is missing in Render Environment Variables");
+}
+
+await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB.");
 
     const email = (process.env.ADMIN_EMAIL || "admin@glowaura.com").toLowerCase();
