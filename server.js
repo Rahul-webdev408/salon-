@@ -149,18 +149,12 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
       return res.status(500).json({ message: "Could not save your request. Please try again." });
     }
 
-    
-i
-
 if (!mailDeliveryReady) {
-  return res.status(201).json({
-    message: "Thank you! Your enquiry has been saved successfully.",
-    id: enquiry._id
-  });
-}
-
-
-
+      return res.status(201).json({
+        message: "Thank you! Your enquiry has been saved successfully.",
+        id: enquiry._id
+      });
+    }
 
     try {
       await emailTransporter.sendMail({
@@ -181,9 +175,10 @@ if (!mailDeliveryReady) {
         ].join("\n")
       });
     } catch (emailError) {
-      console.error(`Enquiry email delivery failed: enquiry=${enquiry._id} code=${emailError && emailError.code ? emailError.code : "unknown"}`);
-      return res.status(502).json({
-        message: "Your request was saved, but its email notification could not be delivered. Please contact the salon by phone."
+      console.error(`Enquiry saved, but email delivery failed: enquiry=${enquiry._id} code=${emailError && emailError.code ? emailError.code : "unknown"}`);
+      return res.status(201).json({
+        message: "Thank you! Your enquiry has been saved successfully. If you don't hear from us soon, please contact the salon by phone.",
+        id: enquiry._id
       });
     }
 
