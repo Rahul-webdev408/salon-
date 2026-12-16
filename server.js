@@ -12,6 +12,7 @@ const rateLimit = require("express-rate-limit");
 const nodemailer = require("nodemailer");
 
 const app = express();
+app.set("trust proxy", 1);
 
 function isValidEmail(value) {
   if (typeof value !== "string") return false;
