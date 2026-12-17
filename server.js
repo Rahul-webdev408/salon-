@@ -9,51 +9,16 @@ const MongoStore = require("connect-mongo");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
-const nodemailer = require("nodemailer");
-
+const { getEmailConfig, isValidEmail, sendEnquiryEmail } = require("./email-service");
 const app = express();
 app.set("trust proxy", 1);
 
-function isValidEmail(value) {
-  if (typeof value !== "string") return false;
-  const parts = value.split("@");
-  return parts.length === 2
-    && parts[0].length > 0
-    && parts[1].includes(".")
-    && !parts[1].startsWith(".")
-    && !parts[1].endsWith(".")
-    && !value.includes(" ");
-}
-
 const PORT = process.env.PORT || 3004;
-const smtpPort = Number(process.env.SMTP_PORT || "465");
-const smtpPortValid = Number.isInteger(smtpPort) && smtpPort > 0 && smtpPort <= 65535;
-const enquiryEmail = process.env.ENQUIRY_EMAIL ? process.env.ENQUIRY_EMAIL.trim() : "";
-const enquiryEmailValid = isValidEmail(enquiryEmail);
-const emailTransporter = smtpPortValid && process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
-  ? nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000
-  })
-  : null;
-const mailDeliveryReady = Boolean(emailTransporter && enquiryEmailValid);
+const emailConfig = getEmailConfig();
 
-function envState(key) {
-  if (!Object.prototype.hasOwnProperty.call(process.env, key)) return "unset";
-  return process.env[key] ? "set" : "empty";
+if (!emailConfig.isReady) {
+  console.warn(`Email notifications are not configured. Missing or invalid: ${emailConfig.missing.join(", ")}. Enquiries will still be saved; notification emails are disabled. Checked ${envPath}.`);
 }
-
-if (!emailTransporter) {
-  console.warn(`Email notifications are not configured. Checked ${envPath} (SMTP_HOST: ${envState("SMTP_HOST")}, SMTP_USER: ${envState("SMTP_USER")}, SMTP_PASS: ${envState("SMTP_PASS")}, SMTP_PORT: ${envState("SMTP_PORT")}). Set these variables in that file to receive enquiry emails.`);
-} else if (!enquiryEmailValid) {
-  console.warn(`ENQUIRY_EMAIL is missing or invalid. Checked ${envPath} (ENQUIRY_EMAIL: ${envState("ENQUIRY_EMAIL")}). Enquiries will be saved, but email notifications are disabled.`);
-}
-
 
 function errorLabel(error) {
   if (!error) return "UnknownError";
@@ -152,7 +117,8 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
     const countAfterSave = await Enquiry.countDocuments();
     console.log(`[enquiry-save] model=${Enquiry.modelName} collection=${Enquiry.collection.name} database=${mongoose.connection.name} host=${mongoose.connection.host}:${mongoose.connection.port} id=${enquiry._id} count_after_save=${countAfterSave}`);
 
-    if (!mailDeliveryReady) {
+    const requestEmailConfig = getEmailConfig();
+    if (!requestEmailConfig.isReady) {
       return res.status(201).json({
         message: "Thank you! Your enquiry has been saved successfully.",
         id: enquiry._id
@@ -160,25 +126,11 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
     }
 
     try {
-      await emailTransporter.sendMail({
-        from: process.env.SMTP_FROM || process.env.SMTP_USER,
-        to: enquiryEmail,
-        replyTo: customerEmail || undefined,
-        subject: "New GlowAura Salon appointment request",
-        text: [
-          `Name: ${enquiry.name}`,
-          `Phone: ${enquiry.phone}`,
-          `Email: ${enquiry.email || "Not provided"}`,
-          `Service: ${enquiry.service}`,
-          `Preferred date: ${enquiry.preferredDate || "Not provided"}`,
-          `Request type: ${enquiry.type}`,
-          "",
-          "Message:",
-          enquiry.message || "No message provided."
-        ].join("\n")
-      });
+      const resendId = await sendEnquiryEmail(enquiry, customerEmail);
+      console.log(`[email-sent] enquiry=${enquiry._id} resend_id=${resendId || "unknown"}`);
     } catch (emailError) {
-      console.error(`Enquiry saved, but email delivery failed: enquiry=${enquiry._id} code=${emailError && emailError.code ? emailError.code : "unknown"}`);
+      const code = emailError && (emailError.code || (emailError.cause && emailError.cause.code) || "unknown");
+      console.error(`Enquiry saved, but email delivery failed: enquiry=${enquiry._id} code=${code}`);
       return res.status(201).json({
         message: "Thank you! Your enquiry has been saved successfully. If you don't hear from us soon, please contact the salon by phone.",
         id: enquiry._id

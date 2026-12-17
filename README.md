@@ -7,6 +7,7 @@ A responsive salon website with a Node.js/Express API, MongoDB storage, customer
 - Frontend: HTML, CSS, vanilla JavaScript
 - Backend: Node.js + Express
 - Database: MongoDB
+- Email: Resend API (HTTPS)
 - Admin password hashing: bcrypt
 - Admin sessions: express-session + MongoDB session store
 
@@ -73,14 +74,23 @@ The first server start creates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL
 
 1. A customer fills the appointment form on the public website.
 2. The browser sends the form to `POST /api/enquiries`.
-3. Express validates the required fields, saves the request in MongoDB, and emails the enquiry to `ENQUIRY_EMAIL`.
+3. Express validates the required fields, saves the request in MongoDB, and sends a notification to `ENQUIRY_EMAIL` through Resend.
 4. The admin signs in at `/admin`.
 5. The dashboard loads saved enquiries from `GET /api/admin/enquiries`.
 6. Admin can update a request status or delete it.
 
-### Email setup
+### Email setup (Resend)
 
-Set `ENQUIRY_EMAIL=rahul12k34jha@gmail.com` in `.env`. For Gmail delivery, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` to the sending Gmail account, and `SMTP_PASS` to that account's Google App Password (not its regular password). Keep these credentials private in `.env`; do not commit them. If email delivery is unavailable, the enquiry remains saved in MongoDB and the form reports that notification could not be delivered.
+1. Create a Resend account. For production, add and verify a sending domain you own. For a quick test to your own Resend account email, Resend's `onboarding@resend.dev` sender can be used.
+2. Create an API key in Resend with permission to send emails.
+3. Set these values in Render (and in local `.env` for local development):
+   - `RESEND_API_KEY=...`
+   - `RESEND_FROM=GlowAura Salon <no-reply@yourdomain.com>` (or `onboarding@resend.dev` for a test)
+   - `ENQUIRY_EMAIL=...` (the salon inbox that should receive enquiries)
+4. Redeploy or restart the app. No new npm package is required; the app uses Resend's HTTPS API with Node's built-in `fetch`.
+5. If Resend is unavailable or misconfigured, the enquiry is still saved in MongoDB and visible in the admin panel. The form confirms the save and suggests contacting the salon by phone; server logs include the error code, not your API key or customer message.
+
+The old `SMTP_*` Gmail settings are no longer read. You can remove them after confirming Resend works, and rotate them if they were exposed.
 
 ## Important before publishing
 
@@ -97,6 +107,7 @@ Set `ENQUIRY_EMAIL=rahul12k34jha@gmail.com` in `.env`. For Gmail delivery, set `
 ```text
 glowaura-salon/
 ├── server.js
+├── email-service.js
 ├── package.json
 ├── .env.example
 ├── README.md
