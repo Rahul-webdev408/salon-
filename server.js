@@ -101,6 +101,15 @@ const adminSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const Enquiry = mongoose.model("Enquiry", enquirySchema);
+const feedbackSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true, maxlength: 80 },
+  email: { type: String, trim: true, lowercase: true, maxlength: 120, default: "" },
+  rating: { type: Number, required: true, min: 1, max: 5 },
+  service: { type: String, trim: true, maxlength: 80, default: "General" },
+  message: { type: String, required: true, trim: true, maxlength: 1000 },
+  status: { type: String, enum: ["New", "Reviewed", "Archived"], default: "New" }
+}, { timestamps: true });
+const Feedback = mongoose.model("Feedback", feedbackSchema);
 const Admin = mongoose.model("Admin", adminSchema);
 
 const publicLimiter = rateLimit({
@@ -109,6 +118,14 @@ const publicLimiter = rateLimit({
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { message: "Too many submissions. Please try again later." }
+});
+
+const feedbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many feedback submissions. Please try again later." }
 });
 
 function requireAdmin(req, res, next) {
@@ -192,6 +209,91 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
   }
 });
 
+app.post("/api/feedback", feedbackLimiter, async (req, res) => {
+  try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "Invalid request." });
+    }
+    const { name, email, rating, service, message } = req.body;
+    const customerName = String(name || "").trim();
+    const customerEmail = email ? String(email).trim() : "";
+    const feedbackMessage = String(message || "").trim();
+    const selectedService = service ? String(service).trim() : "General";
+
+    if (typeof rating !== "string" && typeof rating !== "number") {
+      return res.status(400).json({ message: "Please choose a rating between 1 and 5 stars." });
+    }
+    const ratingValue = Number(rating);
+    if (!Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+      return res.status(400).json({ message: "Please choose a rating between 1 and 5 stars." });
+    }
+    if (!customerName) {
+      return res.status(400).json({ message: "Name is required." });
+    }
+    if (customerName.length > 80) {
+      return res.status(400).json({ message: "Name is too long." });
+    }
+    if (!feedbackMessage) {
+      return res.status(400).json({ message: "Feedback message is required." });
+    }
+    if (feedbackMessage.length > 1000) {
+      return res.status(400).json({ message: "Feedback message is too long." });
+    }
+    if (customerEmail && !isValidEmail(customerEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
+    }
+    if (customerEmail.length > 120) {
+      return res.status(400).json({ message: "Email address is too long." });
+    }
+    if (selectedService.length > 80) {
+      return res.status(400).json({ message: "Service name is too long." });
+    }
+
+    let feedback;
+    try {
+      feedback = await Feedback.create({
+        name: customerName,
+        email: customerEmail,
+        rating: ratingValue,
+        service: selectedService || "General",
+        message: feedbackMessage
+      });
+    } catch (error) {
+      if (error && error.name === "ValidationError") {
+        return res.status(400).json({ message: "Some details are invalid. Please check your form and try again." });
+      }
+      console.error(`Feedback save failed: ${errorLabel(error)}`);
+      return res.status(500).json({ message: "Could not save your feedback. Please try again." });
+    }
+
+    if (mailDeliveryReady) {
+      try {
+        await emailTransporter.sendMail({
+          from: process.env.SMTP_FROM || process.env.SMTP_USER,
+          to: enquiryEmail,
+          subject: "New GlowAura customer feedback",
+          text: [
+            `Name: ${feedback.name}`,
+            `Email: ${feedback.email || "Not provided"}`,
+            `Rating: ${feedback.rating}/5`,
+            `Service: ${feedback.service}`,
+            "",
+            "Message:",
+            feedback.message
+          ].join("\n")
+        });
+      } catch (emailError) {
+        console.error(`Feedback saved, but email delivery failed: feedback=${feedback._id} code=${emailError && emailError.code ? emailError.code : "unknown"}`);
+      }
+    }
+
+    res.status(201).json({ message: "Thank you! Your feedback has been submitted.", id: feedback._id });
+  } catch (error) {
+    console.error(`Feedback request failed: ${errorLabel(error)}`);
+    res.status(500).json({ message: "Could not submit your feedback. Please try again." });
+  }
+});
+
 app.post("/api/admin/login", async (req, res) => {
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -260,6 +362,56 @@ app.delete("/api/admin/enquiries/:id", requireAdmin, async (req, res) => {
   }
 });
 
+app.get("/api/admin/feedbacks", requireAdmin, async (req, res) => {
+  try {
+    const feedbacks = await Feedback.find().sort({ createdAt: -1 }).lean();
+    const total = feedbacks.length;
+    const newCount = feedbacks.filter(item => item.status === "New").length;
+    const reviewed = feedbacks.filter(item => item.status === "Reviewed").length;
+    const rated = feedbacks.filter(item => Number.isFinite(item.rating));
+    const averageRating = rated.length ? rated.reduce((sum, item) => sum + item.rating, 0) / rated.length : 0;
+    res.json({
+      feedbacks,
+      stats: {
+        total,
+        new: newCount,
+        reviewed,
+        archived: total - newCount - reviewed,
+        averageRating: Number(averageRating.toFixed(2))
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Could not load feedback." });
+  }
+});
+
+app.patch("/api/admin/feedbacks/:id", requireAdmin, async (req, res) => {
+  const allowed = ["New", "Reviewed", "Archived"];
+  const status = req.body && typeof req.body === "object" ? req.body.status : undefined;
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ message: "Invalid feedback status." });
+  }
+  try {
+    const feedback = await Feedback.findByIdAndUpdate(
+      req.params.id, { status }, { new: true, runValidators: true }
+    );
+    if (!feedback) return res.status(404).json({ message: "Feedback not found." });
+    res.json({ message: "Status updated.", feedback });
+  } catch {
+    res.status(400).json({ message: "Invalid feedback ID." });
+  }
+});
+
+app.delete("/api/admin/feedbacks/:id", requireAdmin, async (req, res) => {
+  try {
+    const deleted = await Feedback.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Feedback not found." });
+    res.json({ message: "Feedback deleted." });
+  } catch {
+    res.status(400).json({ message: "Invalid feedback ID." });
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
@@ -275,7 +427,7 @@ if (!mongoUri) {
 
 await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB.");
-    console.log(`[db] host=${mongoose.connection.host}:${mongoose.connection.port} database=${mongoose.connection.name} enquiryCollection=${Enquiry.collection.name} adminCollection=${Admin.collection.name}`);
+    console.log(`[db] host=${mongoose.connection.host}:${mongoose.connection.port} database=${mongoose.connection.name} enquiryCollection=${Enquiry.collection.name} adminCollection=${Admin.collection.name} feedbackCollection=${Feedback.collection.name}`);
 
     const email = (process.env.ADMIN_EMAIL || "admin@glowaura.com").toLowerCase();
     const password = process.env.ADMIN_PASSWORD || "ChangeThisPassword123!";

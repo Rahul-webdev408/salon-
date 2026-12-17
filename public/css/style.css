@@ -8,3 +8,18 @@
 @media(max-width:380px){.brand{font-size:20px}.hero h1{font-size:38px}.hero-stats{gap:5px}.hero-stats div{padding-right:5px}.hero-stats b{font-size:14px}.hero-stats small{font-size:7px}.section-heading h2{font-size:28px}.service-grid{grid-template-columns:1fr}.service-card:last-child{grid-column:auto}.form-card{padding:16px}.stats-grid{grid-template-columns:1fr 1fr}.table-heading{flex-direction:column}.table-heading .refresh-button{align-self:flex-end}}
 @media(max-height:500px) and (orientation:landscape){.hero{min-height:560px}.hero-stats{margin-top:22px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.feedback-card{display:grid;grid-template-columns:.8fr 1.2fr;gap:35px;align-items:center;margin-top:35px;background:linear-gradient(145deg,#241b28,#151119);border:1px solid #ffffff12;border-radius:14px;padding:25px}
+.feedback-copy h3{font:600 24px var(--serif);margin:0 0 6px}
+.feedback-copy p{color:var(--muted);font-size:13px;max-width:380px}
+.feedback-card > .form-card{margin:0;padding:22px}
+.star-rating{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:2px 0 4px}
+.star-rating input{position:absolute;opacity:0;width:1px;height:1px}
+.star-rating label{display:block;text-align:center;font-size:28px;line-height:1.2;color:#6d5b6b;cursor:pointer;transition:color .15s,transform .15s}
+.star-rating label:hover,.star-rating label:hover ~ label,.star-rating input:checked + label{color:var(--gold);transform:scale(1.08)}
+.star-rating input:focus-visible + label{outline:2px solid var(--pink);outline-offset:2px;border-radius:4px}
+.star-hint{font-size:11px;color:var(--muted);margin:0 0 10px}
+.feedback-stats-grid{margin-top:24px}
+.feedback-section{margin-top:24px}
+.feedback-message{display:block;white-space:pre-wrap;word-break:break-word}
+@media(max-width:700px){.feedback-card{grid-template-columns:1fr;gap:20px}.feedback-card > .form-card{padding:18px}}
+@media(max-width:520px){.feedback-card{padding:18px}.star-rating label{font-size:24px}}

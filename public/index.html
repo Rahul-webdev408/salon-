@@ -68,7 +68,32 @@
       </form>
     </section>
 
-    <section class="section reviews-section" id="reviews"><div class="section-heading"><span>LOVE NOTES</span><h2>Kind words, <em>real glow</em></h2></div><div class="review-grid"><article><div class="stars">★★★★★</div><p>“Such a lovely experience! The team understood exactly what I wanted. I walked out feeling amazing.”</p><b>— A happy client</b></article><article><div class="stars">★★★★★</div><p>“Beautiful ambience, professional staff and great attention to detail. Highly recommended!”</p><b>— A happy client</b></article><article><div class="stars">★★★★★</div><p>“My go-to place for self-care. The service is thoughtful and the results are always lovely.”</p><b>— A happy client</b></article></div></section>
+    <section class="section reviews-section" id="reviews"><div class="section-heading"><span>LOVE NOTES</span><h2>Kind words, <em>real glow</em></h2></div><div class="review-grid"><article><div class="stars">★★★★★</div><p>“Such a lovely experience! The team understood exactly what I wanted. I walked out feeling amazing.”</p><b>— A happy client</b></article><article><div class="stars">★★★★★</div><p>“Beautiful ambience, professional staff and great attention to detail. Highly recommended!”</p><b>— A happy client</b></article><article><div class="stars">★★★★★</div><p>“My go-to place for self-care. The service is thoughtful and the results are always lovely.”</p><b>— A happy client</b></article></div>
+    <div class="feedback-card">
+      <div class="feedback-copy">
+        <span class="mini-label">WE'D LOVE TO HEAR FROM YOU</span>
+        <h3>Share your <em>experience</em></h3>
+        <p>Your feedback helps us improve our services and makes GlowAura a warmer place for every client.</p>
+      </div>
+      <form class="form-card feedback-form" id="feedbackForm">
+        <h3>Leave feedback</h3>
+        <div class="star-rating" id="starRating" role="radiogroup" aria-label="Rate your experience" aria-required="true">
+          <input type="radio" id="rating1" name="rating" value="1"><label for="rating1" title="1 star">★</label>
+          <input type="radio" id="rating2" name="rating" value="2"><label for="rating2" title="2 stars">★</label>
+          <input type="radio" id="rating3" name="rating" value="3"><label for="rating3" title="3 stars">★</label>
+          <input type="radio" id="rating4" name="rating" value="4"><label for="rating4" title="4 stars">★</label>
+          <input type="radio" id="rating5" name="rating" value="5"><label for="rating5" title="5 stars">★</label>
+        </div>
+        <p class="star-hint" id="starHint">Select a rating from 1 to 5 stars.</p>
+        <label>Your Name<input name="name" placeholder="Enter your full name" required maxlength="80"></label>
+        <label>Email (optional)<input name="email" type="email" placeholder="you@example.com"></label>
+        <label>Service<select name="service"><option value="">Select a service (optional)</option><option>Hair Services</option><option>Skin Care</option><option>Makeup</option><option>Nail Care</option><option>Spa &amp; Wellness</option><option>General</option></select></label>
+        <label>Your Feedback<textarea name="message" rows="3" placeholder="Tell us about your experience..." required maxlength="1000"></textarea></label>
+        <button class="button submit-button" type="submit">Submit Feedback →</button>
+        <p class="form-feedback" id="feedbackFeedback" role="status"></p>
+      </form>
+    </div>
+</section>
 
     <section class="contact-strip" id="contact"><div><span class="mini-label">COME SAY HELLO</span><h2>Let's make time for <em>you.</em></h2></div><div><b>☎ &nbsp; +91 98765 43210</b><span>⌖ &nbsp; 123 Beauty Street, New Delhi</span><span>◷ &nbsp; Mon – Sun · 9 AM – 9 PM</span></div><a class="button" href="#appointment">Enquire Now →</a></section>
   </main>

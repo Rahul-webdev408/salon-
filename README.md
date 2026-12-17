@@ -1,6 +1,6 @@
 # GlowAura Salon Website
 
-A responsive salon website with a Node.js/Express API, MongoDB storage, customer appointment/enquiry form, and a password-protected admin dashboard.
+A responsive salon website with a Node.js/Express API, MongoDB storage, customer appointment/enquiry and feedback forms, and a password-protected admin dashboard.
 
 ## Technology
 
@@ -77,6 +77,14 @@ The first server start creates the admin account from `ADMIN_NAME`, `ADMIN_EMAIL
 4. The admin signs in at `/admin`.
 5. The dashboard loads saved enquiries from `GET /api/admin/enquiries`.
 6. Admin can update a request status or delete it.
+
+## How the feedback feature works
+
+1. A customer opens the "LOVE NOTES" section and submits a name, optional email, rating, service and message through the feedback form.
+2. The browser sends the form to `POST /api/feedback`.
+3. Express validates the input, saves the feedback in MongoDB, and emails it to `ENQUIRY_EMAIL`.
+4. The admin signs in at `/admin` and reviews feedback in the Customer Feedback section.
+5. Admin can change a feedback status (New, Reviewed, Archived) or delete it.
 
 ### Email setup
 

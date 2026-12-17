@@ -1,7 +1,7 @@
 {
   "name": "glowaura-salon",
   "version": "1.0.0",
-  "description": "GlowAura Salon website with enquiry management admin dashboard",
+  "description": "GlowAura Salon website with enquiry and feedback management admin dashboard",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

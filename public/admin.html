@@ -9,9 +9,21 @@
     <div class="admin-top"><a class="brand" href="/"><span class="brand-crown">♛</span><span>Glow<span class="pink">Aura</span><small>ADMIN PORTAL</small></span></a><a class="text-link" href="/">← View Website</a></div>
     <section class="login-card" id="loginPanel"><div class="admin-symbol">♛</div><span class="mini-label">STAFF ACCESS</span><h1>Welcome <em>back.</em></h1><p>Sign in to manage salon enquiries.</p><form id="loginForm"><label>Email Address<input name="email" type="email" placeholder="admin@glowaura.com" required></label><label>Password<input name="password" type="password" placeholder="Enter your password" required></label><button class="button submit-button" type="submit">Sign In →</button><p class="form-feedback" id="loginFeedback" role="status"></p></form><small class="security-note">Authorised salon administrators only.</small></section>
     <section id="dashboard" hidden>
-      <div class="dashboard-heading"><div><span class="mini-label">SALON CONTROL CENTRE</span><h1>Enquiry <em>Dashboard</em></h1><p id="welcomeText">Manage customer requests in one place.</p></div><button class="button button-outline" id="logoutButton">Log Out ↗</button></div>
+      <div class="dashboard-heading"><div><span class="mini-label">SALON CONTROL CENTRE</span><h1>Salon <em>Dashboard</em></h1><p id="welcomeText">Manage enquiries and feedback in one place.</p></div><button class="button button-outline" id="logoutButton">Log Out ↗</button></div>
       <div class="stats-grid"><article><span>Total Enquiries</span><b id="totalCount">0</b><small>All requests</small></article><article><span>Pending</span><b id="pendingCount">0</b><small>Need attention</small></article><article><span>Contacted</span><b id="contactedCount">0</b><small>Follow-up started</small></article><article><span>Completed</span><b id="completedCount">0</b><small>Closed requests</small></article></div>
       <div class="table-card"><div class="table-heading"><div><h2>Customer Requests</h2><p>New enquiries and appointment requests appear here.</p></div><button class="button button-outline refresh-button" id="refreshButton">↻ Refresh</button></div><div class="filter-row"><input id="searchInput" placeholder="Search name, phone or service..."><select id="statusFilter"><option value="All">All statuses</option><option>Pending</option><option>Contacted</option><option>Completed</option></select></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Request</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="enquiryRows"><tr><td colspan="6" class="empty-cell">Loading enquiries...</td></tr></tbody></table></div><p class="form-feedback" id="dashboardFeedback" role="status"></p></div>
+      <div class="stats-grid feedback-stats-grid">
+        <article><span>Total Feedback</span><b id="feedbackTotal">0</b><small>All submissions</small></article>
+        <article><span>New</span><b id="feedbackNew">0</b><small>Awaiting review</small></article>
+        <article><span>Reviewed</span><b id="feedbackReviewed">0</b><small>Marked as seen</small></article>
+        <article><span>Average Rating</span><b id="feedbackAverage">0.00</b><small>Out of 5 stars</small></article>
+      </div>
+      <div class="table-card feedback-section">
+        <div class="table-heading"><div><h2>Customer Feedback</h2><p>Ratings and messages from clients appear here.</p></div><button class="button button-outline refresh-button" id="feedbackRefreshButton">↻ Refresh</button></div>
+        <div class="filter-row"><input id="feedbackSearchInput" placeholder="Search name, service or message..."><select id="feedbackStatusFilter"><option value="All">All statuses</option><option>New</option><option>Reviewed</option><option>Archived</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Rating</th><th>Message</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody id="feedbackRows"><tr><td colspan="6" class="empty-cell">Loading feedback...</td></tr></tbody></table></div>
+        <p class="form-feedback" id="feedbackDashboardFeedback" role="status"></p>
+      </div>
     </section>
   </main>
   <script src="/js/admin.js"></script>
