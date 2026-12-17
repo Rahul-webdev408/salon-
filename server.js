@@ -149,6 +149,9 @@ app.post("/api/enquiries", publicLimiter, async (req, res) => {
       return res.status(500).json({ message: "Could not save your request. Please try again." });
     }
 
+    const countAfterSave = await Enquiry.countDocuments();
+    console.log(`[enquiry-save] model=${Enquiry.modelName} collection=${Enquiry.collection.name} database=${mongoose.connection.name} host=${mongoose.connection.host}:${mongoose.connection.port} id=${enquiry._id} count_after_save=${countAfterSave}`);
+
     if (!mailDeliveryReady) {
       return res.status(201).json({
         message: "Thank you! Your enquiry has been saved successfully.",
@@ -220,6 +223,7 @@ app.post("/api/admin/logout", requireAdmin, (req, res) => {
 app.get("/api/admin/enquiries", requireAdmin, async (req, res) => {
   try {
     const enquiries = await Enquiry.find().sort({ createdAt: -1 }).lean();
+    console.log(`[admin-enquiries] model=${Enquiry.modelName} collection=${Enquiry.collection.name} database=${mongoose.connection.name} returned=${enquiries.length}`);
     const total = enquiries.length;
     const pending = enquiries.filter(item => item.status === "Pending").length;
     const contacted = enquiries.filter(item => item.status === "Contacted").length;
@@ -271,6 +275,7 @@ if (!mongoUri) {
 
 await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB.");
+    console.log(`[db] host=${mongoose.connection.host}:${mongoose.connection.port} database=${mongoose.connection.name} enquiryCollection=${Enquiry.collection.name} adminCollection=${Admin.collection.name}`);
 
     const email = (process.env.ADMIN_EMAIL || "admin@glowaura.com").toLowerCase();
     const password = process.env.ADMIN_PASSWORD || "ChangeThisPassword123!";
